@@ -19,6 +19,16 @@ Also included: haptic ticks, an on-screen display, cursor freeze while sliding, 
 64-step sliding (always on, or while holding ⇧⌥), an optional "require modifier" key,
 swappable sides, a bottom-quarter-only mode, and Open at Login.
 
+## Install
+
+1. Download `BoringTrackpad.zip` from the
+   [latest release](https://github.com/olscontentcreation-tech/BoringTrackpad/releases/latest) and unzip it.
+2. Move `BoringTrackpad.app` to your Applications folder and open it.
+3. The app isn't notarized by Apple, so macOS blocks the first launch. Go to
+   **System Settings → Privacy & Security** and click **Open Anyway**.
+
+It runs on Apple silicon and Intel Macs with a built-in multitouch trackpad.
+
 ## Build and run
 
 Only the Command Line Tools are needed (it compiles with `swiftc` directly, Swift 5.8+).

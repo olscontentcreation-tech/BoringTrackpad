@@ -7,9 +7,21 @@ APP=build/BoringTrackpad.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
+# Builds for this Mac by default; UNIVERSAL=1 builds for Apple silicon and Intel.
 ARCH=$(uname -m)
-swiftc -O -target "$ARCH-apple-macos13.0" -module-name BoringTrackpad \
-    -o "$APP/Contents/MacOS/BoringTrackpad" Sources/BoringTrackpad/*.swift
+ARCHS=($ARCH)
+[[ "${UNIVERSAL:-0}" == 1 ]] && ARCHS=(arm64 x86_64)
+
+OBJ=$(mktemp -d)
+PIDS=()
+for A in $ARCHS; do
+    swiftc -O -target "$A-apple-macos13.0" -module-name BoringTrackpad \
+        -o "$OBJ/$A" Sources/BoringTrackpad/*.swift &
+    PIDS+=($!)
+done
+for P in $PIDS; do wait $P; done
+lipo -create $OBJ/* -output "$APP/Contents/MacOS/BoringTrackpad"
+rm -rf "$OBJ"
 
 # Draw the icon once; delete Resources/AppIcon.icns to redraw it.
 if [[ ! -f Resources/AppIcon.icns ]]; then
