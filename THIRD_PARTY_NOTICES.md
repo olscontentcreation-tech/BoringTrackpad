@@ -1,4 +1,4 @@
-EdgeSlide is modelled on SlideSense (https://github.com/shashvat1965/slidesense),
+BoringTrackpad is modelled on SlideSense (https://github.com/shashvat1965/slidesense),
 and parts of its source are adapted from that project, which is distributed
 under the following license:
 

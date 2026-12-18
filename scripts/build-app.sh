@@ -1,15 +1,15 @@
 #!/bin/zsh
-# Builds EdgeSlide.app (ad-hoc signed) into ./build.
+# Builds BoringTrackpad.app (ad-hoc signed) into ./build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP=build/EdgeSlide.app
+APP=build/BoringTrackpad.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 ARCH=$(uname -m)
-swiftc -O -target "$ARCH-apple-macos13.0" -module-name EdgeSlide \
-    -o "$APP/Contents/MacOS/EdgeSlide" Sources/EdgeSlide/*.swift
+swiftc -O -target "$ARCH-apple-macos13.0" -module-name BoringTrackpad \
+    -o "$APP/Contents/MacOS/BoringTrackpad" Sources/BoringTrackpad/*.swift
 
 # Draw the icon once; delete Resources/AppIcon.icns to redraw it.
 if [[ ! -f Resources/AppIcon.icns ]]; then
@@ -27,10 +27,10 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>EdgeSlide</string>
-    <key>CFBundleDisplayName</key><string>EdgeSlide</string>
-    <key>CFBundleIdentifier</key><string>local.edgeslide</string>
-    <key>CFBundleExecutable</key><string>EdgeSlide</string>
+    <key>CFBundleName</key><string>BoringTrackpad</string>
+    <key>CFBundleDisplayName</key><string>BoringTrackpad</string>
+    <key>CFBundleIdentifier</key><string>local.boringtrackpad</string>
+    <key>CFBundleExecutable</key><string>BoringTrackpad</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>2.0</string>
     <key>CFBundleVersion</key><string>2</string>

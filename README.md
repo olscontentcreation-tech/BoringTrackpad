@@ -1,4 +1,4 @@
-# EdgeSlide
+# BoringTrackpad
 
 A Dock and menu bar app for macOS 13+ that turns the edges of your MacBook trackpad into sliders,
 modelled on [SlideSense](https://github.com/shashvat1965/slidesense).
@@ -24,9 +24,9 @@ swappable sides, a bottom-quarter-only mode, and Open at Login.
 Only the Command Line Tools are needed (it compiles with `swiftc` directly, Swift 5.8+).
 
 ```bash
-git clone https://github.com/olscontentcreation-tech/EdgeSlide.git
-cd EdgeSlide
-make run        # build build/EdgeSlide.app and launch it
+git clone https://github.com/olscontentcreation-tech/BoringTrackpad.git
+cd BoringTrackpad
+make run        # build build/BoringTrackpad.app and launch it
 make install    # copy it to /Applications and launch it
 make touches    # print raw trackpad contacts for 30 s (debugging)
 ```
@@ -58,7 +58,7 @@ version and the relevant output of `make touches`.
 
 ## Credits and license
 
-EdgeSlide is modelled on [SlideSense](https://github.com/shashvat1965/slidesense), and parts of
+BoringTrackpad is modelled on [SlideSense](https://github.com/shashvat1965/slidesense), and parts of
 its code are adapted from it. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Released under the [MIT License](LICENSE).

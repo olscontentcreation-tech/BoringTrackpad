@@ -105,7 +105,7 @@ private struct OverviewPage: View {
                         .resizable()
                         .frame(width: 64, height: 64)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("EdgeSlide").font(.system(size: 28, weight: .bold, design: .rounded))
+                        Text("BoringTrackpad").font(.system(size: 28, weight: .bold, design: .rounded))
                         Text(statusLine)
                             .foregroundStyle(.secondary)
                     }
@@ -413,13 +413,13 @@ private struct GeneralPage: View {
                 Toggle("Open at login", isOn: $openAtLogin)
                     .onChange(of: openAtLogin) { LoginItem.set($0) }
             }
-            Section("Show EdgeSlide in") {
+            Section("Show BoringTrackpad in") {
                 // At least one of these stays on, or the app would be unreachable.
                 Toggle("Dock, even when this window is closed", isOn: $settings.showInDock)
                     .disabled(!settings.showMenuBarIcon)
                 Toggle("Menu bar", isOn: $settings.showMenuBarIcon)
                     .disabled(!settings.showInDock)
-                Text("With Dock off, EdgeSlide keeps running in the background. Its Dock icon only appears while this window is open.")
+                Text("With Dock off, BoringTrackpad keeps running in the background. Its Dock icon only appears while this window is open.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             Section("Permissions") {
@@ -436,7 +436,7 @@ private struct GeneralPage: View {
             }
             Section {
                 LabeledContent("Version") { Text(appVersion).foregroundStyle(.secondary) }
-                Button("Quit EdgeSlide") { NSApp.terminate(nil) }
+                Button("Quit BoringTrackpad") { NSApp.terminate(nil) }
             }
         }
         .formStyle(.grouped)
@@ -460,15 +460,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         if window == nil {
             let host = NSHostingController(rootView: SettingsView(settings: .shared, live: .shared))
             let window = NSWindow(contentViewController: host)
-            window.title = "EdgeSlide"
+            window.title = "BoringTrackpad"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.titlebarAppearsTransparent = true
             window.toolbarStyle = .unified
             window.isReleasedWhenClosed = false
             window.setContentSize(NSSize(width: 860, height: 640))
-            window.setFrameAutosaveName("EdgeSlideSettings")
+            window.setFrameAutosaveName("BoringTrackpadSettings")
             window.delegate = self
-            if !window.setFrameUsingName("EdgeSlideSettings") { window.center() }
+            if !window.setFrameUsingName("BoringTrackpadSettings") { window.center() }
             self.window = window
         }
         LiveModel.shared.isObserved = true

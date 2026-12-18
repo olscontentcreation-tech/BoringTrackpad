@@ -1,4 +1,4 @@
-// Draws the EdgeSlide app icon into an .iconset folder.
+// Draws the BoringTrackpad app icon into an .iconset folder.
 // Usage: make-icon <output.iconset>
 import AppKit
 

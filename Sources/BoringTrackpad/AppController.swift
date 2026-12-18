@@ -30,7 +30,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { self?.handle(frame) }
         }
         if !monitor.start() {
-            NSLog("EdgeSlide: no built-in multitouch trackpad found")
+            NSLog("BoringTrackpad: no built-in multitouch trackpad found")
         }
 
         settings.$flipVertical.sink { [weak self] in self?.monitor.flipVertical = $0 }.store(in: &cancellables)
@@ -168,14 +168,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let main = NSMenu()
 
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "About EdgeSlide",
+        appMenu.addItem(withTitle: "About BoringTrackpad",
                         action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Hide EdgeSlide", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        appMenu.addItem(withTitle: "Quit EdgeSlide", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        let appItem = NSMenuItem(title: "EdgeSlide", action: nil, keyEquivalent: "")
+        appMenu.addItem(withTitle: "Hide BoringTrackpad", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Quit BoringTrackpad", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let appItem = NSMenuItem(title: "BoringTrackpad", action: nil, keyEquivalent: "")
         appItem.submenu = appMenu
         main.addItem(appItem)
 
@@ -200,7 +200,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateIcon(enabled: Bool) {
         let name = enabled ? "slider.vertical.3" : "slider.horizontal.below.rectangle"
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "EdgeSlide")
+        let image = NSImage(systemSymbolName: name, accessibilityDescription: "BoringTrackpad")
         image?.isTemplate = true
         statusItem?.button?.image = image
         statusItem?.button?.appearsDisabled = !enabled
@@ -228,7 +228,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(login)
         menu.addItem(NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ","))
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit EdgeSlide", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit BoringTrackpad", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 
         for item in menu.items where item.action != #selector(NSApplication.terminate(_:)) {
             item.target = self

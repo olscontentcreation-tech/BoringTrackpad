@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "EdgeSlide",
+    name: "BoringTrackpad",
     platforms: [.macOS(.v13)],
     products: [
-        .executable(name: "EdgeSlide", targets: ["EdgeSlide"])
+        .executable(name: "BoringTrackpad", targets: ["BoringTrackpad"])
     ],
     targets: [
-        .executableTarget(name: "EdgeSlide")
+        .executableTarget(name: "BoringTrackpad")
     ]
 )

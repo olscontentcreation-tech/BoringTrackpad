@@ -208,7 +208,7 @@ enum LoginItem {
         do {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            NSLog("EdgeSlide: login item change failed: \(error)")
+            NSLog("BoringTrackpad: login item change failed: \(error)")
         }
     }
 }

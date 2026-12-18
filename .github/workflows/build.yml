@@ -14,4 +14,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: make app
-      - run: codesign --verify --verbose build/EdgeSlide.app
+      - run: codesign --verify --verbose build/BoringTrackpad.app
