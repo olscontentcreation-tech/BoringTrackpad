@@ -13,7 +13,8 @@ struct EngineConfig {
     var sensitivity = 1.0
     var fine = false
     var modifierOK = true
-    var quickMute = true
+    /// Corners with an action; the others behave like the edges around them.
+    var corners: Set<Corner> = [.topRight]
     var mediaStrip = true
     var mediaReverse = false
     var tapToPlay = true
@@ -50,6 +51,9 @@ final class SlideEngine {
     var onTick: ((EdgeAction) -> Void)?
     var onSlideEnd: ((EdgeAction) -> Void)?
     var onCommand: ((MediaCommand) -> Void)?
+    var onCorner: ((Corner) -> Void)?
+    /// Size of a corner, as a fraction of the pad.
+    static let cornerSize = 0.15
 
     /// How long a fresh touch is ignored while the finger settles.
     private static let settleTime: TimeInterval = 0.06
@@ -61,7 +65,7 @@ final class SlideEngine {
     private enum Kind {
         case slider(EdgeAction, startLevel: Double, span: Double)
         case media
-        case corner
+        case corner(Corner)
         case ignored
     }
 
@@ -81,7 +85,7 @@ final class SlideEngine {
     }
 
     private var gesture: Gesture?
-    private var lastCornerTap: TimeInterval = -10
+    private var lastCornerTap: (corner: Corner, time: TimeInterval)?
     private var lastMediaTap: TimeInterval = -10
 
     /// True while a slider gesture is actually moving (drives cursor freeze).
@@ -162,9 +166,13 @@ final class SlideEngine {
         let w = config.edgeWidth
         let x = touch.x, y = touch.y
 
-        if config.quickMute, x >= 0.85, y >= 0.85 {
-            g.kind = .corner
-            return g
+        let c = Self.cornerSize
+        if x <= c || x >= 1 - c, y <= c || y >= 1 - c {
+            let corner: Corner = y >= 1 - c ? (x <= c ? .topLeft : .topRight) : (x <= c ? .bottomLeft : .bottomRight)
+            if config.corners.contains(corner) {
+                g.kind = .corner(corner)
+                return g
+            }
         }
 
         // Closest edge wins in the corners.
@@ -222,14 +230,19 @@ final class SlideEngine {
 
     private func update(_ g: inout Gesture) {
         switch g.kind {
-        case .corner:
-            // Touching the mute corner then sliding is a right-edge slide.
-            if abs(g.lastY - g.startY) > 0.012 {
-                g.kind = sliderKind(g.rules.rightAction, rules: g.rules)
-                g.startX = g.lastX
-                g.startY = g.lastY
-                update(&g)
+        case let .corner(corner):
+            // Touching a corner then sliding is a slide on the edge it belongs to.
+            let dx = g.lastX - g.startX, dy = g.lastY - g.startY
+            if !corner.isTop, g.rules.mediaStrip, abs(dx) > 0.012, abs(dx) > abs(dy) {
+                g.kind = .media
+            } else if abs(dy) > 0.012 {
+                g.kind = sliderKind(corner.isLeft ? g.rules.leftAction : g.rules.rightAction, rules: g.rules)
+            } else {
+                return
             }
+            g.startX = g.lastX
+            g.startY = g.lastY
+            update(&g)
 
         case let .slider(action, startLevel, span):
             guard arm(&g) else { return }
@@ -288,13 +301,13 @@ final class SlideEngine {
             } else {
                 lastMediaTap = time
             }
-        case .corner:
+        case let .corner(corner):
             guard isTap else { return }
-            if time - lastCornerTap < 0.45 {
-                lastCornerTap = -10
-                onCommand?(.mute)
+            if let last = lastCornerTap, last.corner == corner, time - last.time < 0.45 {
+                lastCornerTap = nil
+                onCorner?(corner)
             } else {
-                lastCornerTap = time
+                lastCornerTap = (corner, time)
             }
         case .ignored:
             break

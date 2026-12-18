@@ -9,6 +9,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let hud = HUDController()
     private let cursor = CursorFreezer()
     private let settingsWindow = SettingsWindowController()
+    private let motion = MotionSensor()
+    private let knocks = KnockDetector()
+    private let threeFingerTap = ThreeFingerTap()
+    let cleanMode = CleanMode()
+    /// Uptime when a finger was last on the trackpad, so a click there never reads as a knock.
+    /// Written on the main thread, read on the sensor queue; a stale read only delays a knock.
+    private var lastTouch: TimeInterval = 0
     private var statusItem: NSStatusItem!
     private var cancellables: Set<AnyCancellable> = []
     private var windowOpen = false
@@ -41,12 +48,24 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if !enabled { self?.engine.reset(); self?.cursor.release() }
             self?.updateIcon(enabled: enabled)
         }.store(in: &cancellables)
+        setUpKnocks()
+        settings.$enabled.combineLatest(settings.$knocksEnabled)
+            .sink { [weak self] enabled, knocks in self?.setMotion(running: enabled && knocks) }
+            .store(in: &cancellables)
+        settings.$knockThreshold.sink { [weak self] in self?.knocks.threshold = $0 }.store(in: &cancellables)
+        cleanMode.onCountdown = { [weak self] left in self?.showCleanCountdown(left) }
 
         // The device stream dies across sleep; reconnect on wake.
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self?.monitor.start() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                self?.monitor.start()
+                if let self, self.settings.enabled && self.settings.knocksEnabled {
+                    self.setMotion(running: false)
+                    self.setMotion(running: true)
+                }
+            }
         }
 
         if !launchedAsLoginItem { settingsWindow.show() }
@@ -78,6 +97,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         cursor.release()
+        cleanMode.stop()
+        motion.stop()
         monitor.stop()
     }
 
@@ -85,12 +106,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func handle(_ frame: TouchFrame) {
         defer { live.update(frame, phase: engine.phase) }
-        guard settings.enabled, !live.calibration.isRunning else {
+        if !frame.contacts.isEmpty { lastTouch = ProcessInfo.processInfo.systemUptime }
+        guard settings.enabled, !live.calibration.isRunning, !cleanMode.isActive else {
             engine.reset()
             cursor.release()
             return
         }
         engine.process(frame)
+        if settings.middleClick { threeFingerTap.process(frame) }
         if engine.isSliding && settings.freezeCursor {
             cursor.hold()
         } else {
@@ -110,7 +133,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             config.fine = settings.preciseSliding
                 || (settings.fineWithModifiers && modifiers.contains([.shift, .option]))
             config.modifierOK = settings.requireModifier.isSatisfied(by: modifiers)
-            config.quickMute = settings.quickMute
+            config.corners = Set(Corner.allCases.filter { settings.action(for: $0).isActive })
             config.mediaStrip = settings.mediaStrip
             config.mediaReverse = settings.mediaReverse
             config.tapToPlay = settings.tapToPlay
@@ -135,6 +158,95 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         engine.onCommand = { [weak self] command in
             self?.perform(command)
+        }
+        engine.onCorner = { [weak self] corner in
+            guard let self else { return }
+            self.perform(self.settings.action(for: corner))
+        }
+        threeFingerTap.onTap = {
+            guard Accessibility.isTrusted else { Accessibility.prompt(); return }
+            Synthetic.middleClick()
+        }
+    }
+
+    // MARK: - Knocks
+
+    private func setUpKnocks() {
+        knocks.threshold = settings.knockThreshold
+        knocks.isBusy = { [weak self] in
+            guard let self else { return true }
+            let sinceTouch = ProcessInfo.processInfo.systemUptime - self.lastTouch
+            return sinceTouch < 0.4 || RecentInput.secondsSinceActivity() < 0.35
+        }
+        motion.onSample = { [weak self] x, y, z, time in
+            self?.knocks.feed(x: x, y: y, z: z, at: time)
+        }
+        knocks.onKnocks = { [weak self] count in
+            DispatchQueue.main.async {
+                guard let self, self.settings.enabled, self.settings.knocksEnabled, !self.cleanMode.isActive else { return }
+                LiveModel.shared.noteKnock(count)
+                self.perform(count == 2 ? self.settings.doubleKnock : self.settings.tripleKnock)
+            }
+        }
+    }
+
+    private func setMotion(running: Bool) {
+        if running {
+            knocks.reset()
+            if !motion.start() { NSLog("BoringTrackpad: no motion sensor found") }
+        } else {
+            motion.stop()
+        }
+    }
+
+    /// For the live meter on the Knocks page.
+    func takeStrongestJolt() -> Double { knocks.takeStrongestJolt() }
+
+    // MARK: - Actions
+
+    func perform(_ action: GestureAction) {
+        guard action.isActive else { return }
+        if action.kind.needsAccessibility && !Accessibility.isTrusted {
+            Accessibility.prompt()
+            return
+        }
+        switch action.kind {
+        case .none: return
+        case .mute: perform(.mute); return
+        case .playPause: perform(.playPause); return
+        case .nextTrack: perform(.next); return
+        case .previousTrack: perform(.previous); return
+        case .missionControl: SystemActions.missionControl()
+        case .appWindows: SystemActions.missionControl("2")
+        case .showDesktop: SystemActions.missionControl("1")
+        case .spotlight: Synthetic.key(49, flags: .maskCommand)
+        case .screenshot: Synthetic.key(23, flags: [.maskCommand, .maskShift])
+        case .lockScreen: Synthetic.key(12, flags: [.maskCommand, .maskControl])
+        case .cleanMode: startCleanMode(); return
+        case .keyboardShortcut:
+            if let combo = action.combo { Synthetic.key(combo.keyCode, flags: CGEventFlags(rawValue: combo.flags)) }
+        case .runShortcut: SystemActions.runShortcut(named: action.shortcutName)
+        }
+        if settings.haptics { Haptics.thump() }
+        if settings.showHUD { hud.show(symbol: action.kind.symbol, caption: action.caption) }
+    }
+
+    // MARK: - Clean mode
+
+    @objc func startCleanMode() {
+        guard Accessibility.isTrusted else { Accessibility.prompt(); return }
+        engine.reset()
+        cursor.release()
+        if !cleanMode.start(seconds: settings.cleanSeconds) {
+            hud.show(symbol: "exclamationmark.triangle.fill", caption: "Couldn't lock input")
+        }
+    }
+
+    private func showCleanCountdown(_ left: Int) {
+        if left > 0 {
+            hud.show(symbol: "sparkles", caption: "Cleaning: \(left)s · hold esc to stop", hold: 1.5)
+        } else {
+            hud.show(symbol: "checkmark.circle.fill", caption: "Keyboard & trackpad unlocked")
         }
     }
 
@@ -221,6 +333,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !Accessibility.isTrusted {
             menu.addItem(NSMenuItem(title: "Grant Accessibility…", action: #selector(grantAccess), keyEquivalent: ""))
         }
+
+        menu.addItem(NSMenuItem(title: "Clean Keyboard & Trackpad (\(settings.cleanSeconds)s)",
+                                action: #selector(startCleanMode), keyEquivalent: ""))
 
         menu.addItem(.separator())
         let login = NSMenuItem(title: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")

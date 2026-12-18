@@ -1,4 +1,4 @@
-.PHONY: app run install release touches clean
+.PHONY: app run install release touches knocks test clean
 
 app:
 	./scripts/build-app.sh
@@ -19,6 +19,17 @@ release:
 
 touches: app
 	build/BoringTrackpad.app/Contents/MacOS/BoringTrackpad --dump-touches
+
+knocks: app
+	build/BoringTrackpad.app/Contents/MacOS/BoringTrackpad --dump-knocks
+
+# Detector tests on synthetic data; no trackpad or motion sensor needed.
+test:
+	mkdir -p build
+	swiftc -module-name DetectorTests -o build/detector-tests \
+		Sources/BoringTrackpad/Knocks.swift Sources/BoringTrackpad/MiddleClick.swift \
+		Sources/BoringTrackpad/Trackpad.swift Tests/main.swift
+	build/detector-tests
 
 clean:
 	rm -rf build .build
