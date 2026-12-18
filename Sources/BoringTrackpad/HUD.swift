@@ -34,7 +34,7 @@ private struct HUDView: View {
             }
         }
         .padding(.horizontal, 18)
-        .frame(width: 260, height: 52)
+        .frame(width: 300, height: 52)
         .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
     }
 }
@@ -45,7 +45,7 @@ final class HUDController {
     private var hideWork: DispatchWorkItem?
 
     private lazy var panel: NSPanel = {
-        let size = NSSize(width: 260, height: 52)
+        let size = NSSize(width: 300, height: 52)
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .statusBar
@@ -80,14 +80,14 @@ final class HUDController {
         present()
     }
 
-    func show(symbol: String, caption: String) {
+    func show(symbol: String, caption: String, hold: TimeInterval = 1.2) {
         model.level = nil
         model.symbol = symbol
         model.caption = caption
-        present()
+        present(hold: hold)
     }
 
-    private func present() {
+    private func present(hold: TimeInterval = 1.2) {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         if let visible = screen?.visibleFrame {
@@ -106,7 +106,7 @@ final class HUDController {
             })
         }
         hideWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + hold, execute: work)
     }
 
     /// A stretchable capsule: the caps stay round, the middle stretches.

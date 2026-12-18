@@ -14,6 +14,11 @@ final class LiveModel: ObservableObject {
     /// Strongest pressure currently on the pad, for the firmness meter.
     @Published var pressure = 0.0
 
+    /// The last knock gesture heard, for the Knocks page.
+    @Published var lastKnock: (count: Int, at: Date)?
+
+    func noteKnock(_ count: Int) { lastKnock = (count, Date()) }
+
     let calibration = Calibration()
     var isObserved = false
     private var lastPublish: TimeInterval = 0

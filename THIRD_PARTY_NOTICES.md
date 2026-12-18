@@ -23,3 +23,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Reading the MacBook motion sensor follows the approach documented by
+olvvier/apple-silicon-accelerometer (https://github.com/olvvier/apple-silicon-accelerometer)
+and ds-kimi/keytremor (https://github.com/ds-kimi/keytremor), both MIT licensed. No code
+is copied from either; the device match, report layout and scaling are the same.

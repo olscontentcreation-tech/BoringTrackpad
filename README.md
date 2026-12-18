@@ -11,9 +11,26 @@ An optional "hold still first" rule can be added on top.
 |---|---|
 | Slide up/down on the **left edge** | Brightness |
 | Slide up/down on the **right edge** | Volume |
-| Double-tap the **top-right corner** | Mute / unmute |
+| Double-tap a **corner** | Any action you pick (top-right mutes by default) |
 | Swipe sideways on the **bottom edge** | Next / previous track |
 | Double-tap the **bottom edge** | Play / pause |
+
+Beyond the trackpad:
+
+| Gesture | Does |
+|---|---|
+| **Knock twice** on the laptop body | Any action you pick (play/pause by default) |
+| **Knock three times** | Any action you pick (Mission Control by default) |
+| Tap with **three fingers** | Middle click (off by default) |
+
+Corners and knocks can run media controls, Mission Control, App windows, Show desktop,
+Spotlight, the screenshot tools, Lock screen, any keyboard shortcut you record, or any
+Shortcuts automation by name. **Clean keyboard & trackpad** locks input for 15 to 120 seconds
+so you can wipe them; hold esc for two seconds to stop early.
+
+Knocks use the motion sensor in Apple silicon MacBooks, which any app can read without a
+permission prompt. Knocks while you type, click or touch the trackpad are ignored, and so is a
+single knock. Tune the sensitivity on the Knocks page with its live meter, or run `make knocks`.
 
 Also included: haptic ticks, an on-screen display, cursor freeze while sliding, precise
 64-step sliding (always on, or while holding ⇧⌥), an optional "require modifier" key,
@@ -39,6 +56,8 @@ cd BoringTrackpad
 make run        # build build/BoringTrackpad.app and launch it
 make install    # copy it to /Applications and launch it
 make touches    # print raw trackpad contacts for 30 s (debugging)
+make knocks     # print motion-sensor jolts and detected knocks for 30 s
+make test       # run the gesture detector tests (no hardware needed)
 ```
 
 On first launch, grant **Accessibility** when asked. It's needed for media keys.
@@ -53,6 +72,10 @@ Settings live in the menu bar icon → Settings….
   media keys, haptics, cursor freeze, Accessibility and login item.
 - `LiveModel.swift`: live touch state and firm-press calibration for the Settings window.
 - `HUD.swift`, `SettingsView.swift`, `TrackpadView.swift`, `AppController.swift`: UI and wiring.
+- `Knocks.swift`: reads the accelerometer (`AppleSPUHIDDevice`, vendor usage page 0xFF00, usage 3)
+  and finds double and triple knocks in it.
+- `Actions.swift`: the actions corners and knocks can run, and the recorded-shortcut format.
+- `MiddleClick.swift`: three-finger tap detection. `CleanMode.swift`: the input lock for cleaning.
 - `scripts/make-icon.swift`: draws the app icon (delete `Resources/AppIcon.icns` to redraw).
 
 ## Limitations
@@ -60,11 +83,13 @@ Settings live in the menu bar icon → Settings….
 - Trackpad input and brightness control use private macOS frameworks, so a macOS update can
   break them, and the app can't be distributed on the Mac App Store.
 - Only the built-in trackpad is used when macOS identifies one.
+- Knocks need a MacBook with Apple silicon. Intel Macs and desktop Macs have no motion sensor
+  that apps can read, so the Knocks page says so and stays off.
 
 ## Contributing
 
 Issues and pull requests are welcome. For gesture problems, include your Mac model, your macOS
-version and the relevant output of `make touches`.
+version and the relevant output of `make touches` (or `make knocks` for knock problems).
 
 ## Credits and license
 

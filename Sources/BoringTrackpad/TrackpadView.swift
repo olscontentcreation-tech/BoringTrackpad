@@ -63,14 +63,18 @@ struct TrackpadView: View {
             .offset(x: edge, y: size.height - strip)
         }
 
-        if settings.quickMute {
-            Image(systemName: "speaker.slash.fill")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(.pink)
-                .frame(width: size.width * 0.15, height: size.height * 0.15)
-                .background(Color.pink.opacity(0.14))
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .offset(x: size.width * 0.85, y: 0)
+        ForEach(Corner.allCases) { corner in
+            let action = settings.action(for: corner)
+            if action.isActive {
+                Image(systemName: action.kind.symbol)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(.pink)
+                    .frame(width: size.width * SlideEngine.cornerSize, height: size.height * SlideEngine.cornerSize)
+                    .background(Color.pink.opacity(0.14))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .offset(x: corner.isLeft ? 0 : size.width * (1 - SlideEngine.cornerSize),
+                            y: corner.isTop ? 0 : size.height * (1 - SlideEngine.cornerSize))
+            }
         }
     }
 
