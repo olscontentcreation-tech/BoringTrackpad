@@ -40,14 +40,21 @@ private enum Page: String, CaseIterable, Identifiable {
     }
 }
 
+/// View-local state. Stands in for `@State`, which is a macro in the macOS 27 SDK
+/// and needs a compiler plugin that the Command Line Tools don't include.
+private final class Local<Value>: ObservableObject {
+    @Published var value: Value
+    init(_ value: Value) { self.value = value }
+}
+
 struct SettingsView: View {
     @ObservedObject var settings: Settings
     @ObservedObject var live: LiveModel
-    @State private var page: Page? = .overview
+    @StateObject private var page = Local<Page?>(.overview)
 
     var body: some View {
         NavigationSplitView {
-            List(Page.allCases, selection: $page) { page in
+            List(Page.allCases, selection: $page.value) { page in
                 Label {
                     Text(page.title)
                 } icon: {
@@ -58,8 +65,8 @@ struct SettingsView: View {
             .navigationSplitViewColumnWidth(200)
         } detail: {
             Group {
-                switch page ?? .overview {
-                case .overview: OverviewPage(settings: settings, live: live, page: $page)
+                switch page.value ?? .overview {
+                case .overview: OverviewPage(settings: settings, live: live, page: $page.value)
                 case .activation: ActivationPage(settings: settings, live: live, calibration: live.calibration)
                 case .edges: EdgesPage(settings: settings, live: live)
                 case .gestures: GesturesPage(settings: settings)
@@ -67,7 +74,7 @@ struct SettingsView: View {
                 case .general: GeneralPage(settings: settings)
                 }
             }
-            .navigationTitle((page ?? .overview).title)
+            .navigationTitle((page.value ?? .overview).title)
         }
         .frame(minWidth: 780, minHeight: 560)
     }
@@ -403,15 +410,15 @@ private struct FeelPage: View {
 
 private struct GeneralPage: View {
     @ObservedObject var settings: Settings
-    @State private var openAtLogin = LoginItem.isEnabled
-    @State private var trusted = Accessibility.isTrusted
+    @StateObject private var openAtLogin = Local(LoginItem.isEnabled)
+    @StateObject private var trusted = Local(Accessibility.isTrusted)
 
     var body: some View {
         Form {
             Section {
                 Toggle("Enabled", isOn: $settings.enabled)
-                Toggle("Open at login", isOn: $openAtLogin)
-                    .onChange(of: openAtLogin) { LoginItem.set($0) }
+                Toggle("Open at login", isOn: $openAtLogin.value)
+                    .onChange(of: openAtLogin.value) { LoginItem.set($0) }
             }
             Section("Show BoringTrackpad in") {
                 // At least one of these stays on, or the app would be unreachable.
@@ -424,7 +431,7 @@ private struct GeneralPage: View {
             }
             Section("Permissions") {
                 LabeledContent("Accessibility") {
-                    if trusted {
+                    if trusted.value {
                         Label("Granted", systemImage: "checkmark.circle.fill").foregroundColor(.green)
                     } else {
                         Button("Grant…") { Accessibility.prompt() }
@@ -441,7 +448,7 @@ private struct GeneralPage: View {
         }
         .formStyle(.grouped)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            trusted = Accessibility.isTrusted
+            trusted.value = Accessibility.isTrusted
         }
     }
 
