@@ -1,9 +1,9 @@
 name: Build
 
+# Manual only while GitHub is short of macOS runners. To restore automatic
+# builds, add `push` (branches: [main]) and `pull_request` back below.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
